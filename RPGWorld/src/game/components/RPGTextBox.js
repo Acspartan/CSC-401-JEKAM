@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
     Modal,
@@ -6,17 +7,24 @@ import {
     TextInput,
     Pressable,
     StyleSheet,
+    Image,
 } from "react-native";
 
 export default function RPGTextBox({
                                        visible,
                                        speaker,
                                        text,
+                                       portrait,
                                        choices = [],
                                        input,
                                        onNext,
                                        nextLabel = "Continue",
                                    }) {
+
+    const disabled = input
+        ? !String(input.value ?? "").trim()
+        : false;
+
     return (
         <Modal
             visible={visible}
@@ -26,61 +34,70 @@ export default function RPGTextBox({
         >
             <View style={styles.overlay}>
 
-                <View style={styles.box}>
+                <View style={styles.dialogueContainer}>
 
-                    {/* CHARACTER NAME */}
-                    <Text style={styles.speaker}>
-                        {speaker}
-                    </Text>
-
-                    {/* CHARACTER DIALOGUE */}
-                    <Text style={styles.text}>
-                        {text}
-                    </Text>
-
-                    {/* PLAYER TEXT INPUT */}
-                    {input && (
-                        <TextInput
-                            style={styles.input}
-                            value={input.value}
-                            onChangeText={input.onChange}
-                            placeholder={input.placeholder}
-                            placeholderTextColor="#AAAAAA"
+                    {/* CHARACTER PORTRAIT */}
+                    {portrait && (
+                        <Image
+                            source={portrait}
+                            style={styles.portrait}
+                            resizeMode="contain"
                         />
                     )}
 
-                    {/* PLAYER DIALOGUE CHOICES */}
-                    {choices.map((choice) => (
-                        <Pressable
-                            key={choice.label}
-                            style={styles.button}
-                            onPress={choice.onPress}
-                        >
-                            <Text style={styles.buttonText}>
-                                {choice.label}
-                            </Text>
-                        </Pressable>
-                    ))}
+                    <View style={styles.box}>
 
-                    {/* CONTINUE BUTTON */}
-                    {choices.length === 0 && (
-                        <Pressable
-                            disabled={
-                                input && !input.value.trim()
-                            }
-                            style={[
-                                styles.button,
-                                input &&
-                                !input.value.trim() &&
-                                styles.disabledButton,
-                            ]}
-                            onPress={onNext}
-                        >
-                            <Text style={styles.buttonText}>
-                                {nextLabel} ▶
-                            </Text>
-                        </Pressable>
-                    )}
+                        {/* CHARACTER NAME */}
+                        <Text style={styles.speaker}>
+                            {speaker}
+                        </Text>
+
+                        {/* CHARACTER DIALOGUE */}
+                        <Text style={styles.text}>
+                            {text}
+                        </Text>
+
+                        {/* PLAYER INPUT */}
+                        {input && (
+                            <TextInput
+                                style={styles.input}
+                                value={input.value}
+                                onChangeText={input.onChange}
+                                placeholder={input.placeholder}
+                                placeholderTextColor="#AAAAAA"
+                            />
+                        )}
+
+                        {/* DIALOGUE CHOICES */}
+                        {choices.map((choice) => (
+                            <Pressable
+                                key={choice.label}
+                                style={styles.button}
+                                onPress={choice.onPress}
+                            >
+                                <Text style={styles.buttonText}>
+                                    {choice.label}
+                                </Text>
+                            </Pressable>
+                        ))}
+
+                        {/* CONTINUE BUTTON */}
+                        {choices.length === 0 && (
+                            <Pressable
+                                disabled={disabled}
+                                style={[
+                                    styles.button,
+                                    disabled && styles.disabledButton,
+                                ]}
+                                onPress={onNext}
+                            >
+                                <Text style={styles.buttonText}>
+                                    {nextLabel} ▶
+                                </Text>
+                            </Pressable>
+                        )}
+
+                    </View>
 
                 </View>
 
@@ -89,7 +106,6 @@ export default function RPGTextBox({
     );
 }
 
-// DIALOGUE BOX STYLING
 const styles = StyleSheet.create({
 
     overlay: {
@@ -100,9 +116,21 @@ const styles = StyleSheet.create({
         padding: 24,
     },
 
+    dialogueContainer: {
+        width: "100%",
+        maxWidth: 900,
+        alignItems: "flex-start",
+    },
+
+    portrait: {
+        width: 200,
+        height: 240,
+        marginLeft: 15,
+        marginBottom: -3,
+    },
+
     box: {
         width: "100%",
-        maxWidth: 760,
         backgroundColor: "#292929",
         borderColor: "#c6a15b",
         borderWidth: 3,

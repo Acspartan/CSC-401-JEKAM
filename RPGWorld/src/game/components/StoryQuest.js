@@ -1,3 +1,6 @@
+const FLINT_PORTRAIT = require("../assets/portraits/Captin Flint.png");
+
+const EDITH_PORTRAIT = require("../assets/portraits/guide_port.png");
 import React, { useState, useEffect } from "react";
 import RPGTextBox from "./RPGTextBox";
 
@@ -5,245 +8,286 @@ export default function StoryQuest({ quests = [] }) {
 
     // STORY DIALOGUE STATE
     const [step, setStep] = useState(0);
-    const [playerName, setPlayerName] = useState("");
-    const [nervous, setNervous] = useState(false);
-    const [visible, setVisible] = useState(true);
-    const [introCompleted, setIntroCompleted] = useState(false);
-    const [endingShown, setEndingShown] = useState(false);
 
-    // FIND THE STORY QUEST FROM QUEST WINDOW
-    const storyQuest = quests.find(
+    // FIND CAPTAIN FLINT'S QUEST
+    const flintQuest = quests.find(
+        (quest) => quest.id === 6
+    );
+
+    // FIND EDITH'S QUEST
+    const edithQuest = quests.find(
         (quest) => quest.id === 5
     );
 
-    // MOVE TO THE NEXT DIALOGUE
+    // ADVANCE DIALOGUE
     const nextStep = () => {
         setStep((previousStep) => previousStep + 1);
     };
 
-    // ACCEPT THE STORY QUEST
-    const acceptQuest = () => {
-        setIntroCompleted(true);
-        setVisible(false);
-    };
-
-    // CHECK WHETHER THE STORY QUEST IS COMPLETED
+    // MONITOR CAPTAIN FLINT'S QUEST
     useEffect(() => {
 
         if (
-            storyQuest?.completed &&
-            introCompleted &&
-            !endingShown
+            step === 10 &&
+            flintQuest?.completed
         ) {
-            setStep(100);
-            setVisible(true);
-            setEndingShown(true);
+            setStep(11);
         }
 
-    }, [
-        storyQuest?.completed,
-        introCompleted,
-        endingShown,
-    ]);
+    }, [step, flintQuest?.completed]);
+
+    // MONITOR EDITH'S QUEST
+    useEffect(() => {
+
+        if (
+            step === 20 &&
+            edithQuest?.completed
+        ) {
+            setStep(21);
+        }
+
+    }, [step, edithQuest?.completed]);
 
     // STORY DIALOGUE
     const dialogue = {
 
-        // INTRODUCTION
+        // ======================================
+        // CAPTAIN FLINT INTRODUCTION
+        // ======================================
+
         0: {
-            speaker: "Captain Redbeard",
+            speaker: "Captain Flint",
 
             text:
-                "Ahoy, matey! I'm Captain Redbeard! " +
-                "I'll be your mentor on this journey. " +
-                "Are ye ready to become the greatest pirate " +
-                "to ever sail away from home?",
+                "SQUAWK! Ahoy, matey! I'm Captain Flint, " +
+                "Edith's trusty parrot and your first guide!",
 
-            choices: [
-                {
-                    label: "Yes! I am excited!",
-                    onPress: () => {
-                        setNervous(false);
-                        setStep(1);
-                    },
-                },
-                {
-                    label: "I'm nervous.",
-                    onPress: () => {
-                        setNervous(true);
-                        setStep(1);
-                    },
-                },
-            ],
+            onNext: nextStep,
         },
 
-        // ASK FOR PLAYER NAME
         1: {
-            speaker: "Captain Redbeard",
+            speaker: "Captain Flint",
 
-            text: nervous
-                ? "That's okay, matey! We'll guide our sails " +
-                "toward some resources that can help ease " +
-                "your mind. But first, what's your name?"
-                : "Great! The sea is vast and wide with so " +
-                "much to do. Let's get ye started! " +
-                "First, tell me your name.",
-
-            input: {
-                value: playerName,
-                onChange: setPlayerName,
-                placeholder: "Enter your name",
-            },
+            text:
+                "Before ye can become a legendary pirate, " +
+                "ye must learn how to navigate these " +
+                "unfamiliar lands!",
 
             onNext: nextStep,
         },
 
-        // WELCOME PLAYER
         2: {
-            speaker: "Captain Redbeard",
+            speaker: "Captain Flint",
 
             text:
-                `That's a fine name indeed, ${playerName}! ` +
-                "Welcome aboard, matey! I'll be helping ye " +
-                "navigate your first semester on campus.",
+                "Use the WASD keys, arrow keys, or the " +
+                "directional buttons on your screen to move.",
 
             onNext: nextStep,
         },
 
-        // INTRODUCE CAMPUS
         3: {
-            speaker: "Captain Redbeard",
+            speaker: "Captain Flint",
 
             text:
-                "Your studies are important, but there is " +
-                "more to life than your books! Make sure " +
-                "ye explore the campus, meet new people, " +
-                "and discover what resources are available.",
+                "Try moving north, south, east, and west. " +
+                "Open your Quest Log and select the Story " +
+                "tab to track your progress.",
 
             onNext: nextStep,
         },
 
-        // DOCKING
         4: {
-            speaker: "Captain Redbeard",
+            speaker: "Captain Flint",
 
             text:
-                "LAND HO! We've finally reached our destination! " +
-                "Welcome to the University of Tampa, matey!",
+                "Complete all four movement objectives " +
+                `and earn ${flintQuest?.reward ?? "150 XP"}! ` +
+                "Show me what ye can do, matey!",
+
+            nextLabel: "Begin Tutorial",
+
+            onNext: () => {
+                setStep(10);
+            },
+        },
+
+        // STEP 10:
+        // WAIT FOR FLINT'S QUEST TO COMPLETE
+
+        // ======================================
+        // CAPTAIN FLINT COMPLETION
+        // ======================================
+
+        11: {
+            speaker: "Captain Flint",
+
+            text:
+                "SQUAWK! Well done, matey! Ye've mastered " +
+                "the art of moving around without getting " +
+                "yer feathers ruffled!",
 
             onNext: nextStep,
         },
 
-        // INTRODUCE QUEST WINDOW
-        5: {
-            speaker: "Captain Redbeard",
+        12: {
+            speaker: "Captain Flint",
 
             text:
-                "Every great pirate needs a quest! " +
-                "Open your Quest Log and select the Story tab. " +
-                "There you'll find your first adventure: " +
-                "The Pirate's Voyage.",
+                "Captain Flint's Introduction is complete! " +
+                `You've earned ${flintQuest?.reward ?? "150 XP"}!`,
 
             onNext: nextStep,
         },
 
-        // EXPLAIN OBJECTIVES
-        6: {
-            speaker: "Captain Redbeard",
+        13: {
+            speaker: "Captain Flint",
 
             text:
-                "Your first mission is to explore some important " +
-                "locations around campus. Visit Morsani Hall, " +
-                "the Health and Technology Building, McKay Hall, " +
-                "the Health and Wellness Center, and Vaughn Center.",
+                "My work here is done! Edith has another " +
+                "adventure waiting for ye. Fair winds, matey!",
+
+            nextLabel: "Meet Edith",
 
             onNext: nextStep,
         },
 
-        // WORKDAY TIP
-        7: {
-            speaker: "Captain Redbeard",
+        // ======================================
+        // EDITH INTRODUCTION
+        // ======================================
+
+        14: {
+            speaker: "Edith",
 
             text:
-                "Here's a tip from your captain! Use Workday " +
-                "to check your class schedule and find out " +
-                "where your classes are located. " +
-                "A prepared pirate is a successful pirate!",
+                "Excellent work, matey! Captain Flint tells " +
+                "me you've mastered the basics of movement.",
 
             onNext: nextStep,
         },
 
-        // CONDITIONAL WELLNESS DIALOGUE
-        8: {
-            speaker: "Captain Redbeard",
+        15: {
+            speaker: "Edith",
 
-            text: nervous
-                ? "Remember, matey, ye don't have to face " +
-                "everything alone. The Health and Wellness " +
-                "Center can help connect ye with resources " +
-                "and support."
-                : "Don't forget to take care of yourself, matey! " +
-                "The Health and Wellness Center is an important " +
-                "resource for every student.",
+            text:
+                "Now it's time for your first great adventure: " +
+                "The Pirate's Voyage!",
 
             onNext: nextStep,
         },
 
-        // ACCEPT QUEST
-        9: {
-            speaker: "Captain Redbeard",
+        16: {
+            speaker: "Edith",
 
             text:
-                `Now then, ${playerName}, it's time to begin ` +
-                "your adventure! Complete the objectives in " +
-                "your Story Quest Log and earn your reward. " +
-                "Fair winds, matey!",
-
-            nextLabel: "Accept Quest",
-
-            onNext: acceptQuest,
-        },
-
-        // QUEST COMPLETION
-        100: {
-            speaker: "Captain Redbeard",
-
-            text:
-                `Shiver me timbers, ${playerName}! ` +
-                "Ye completed your first story quest! " +
-                "You've proven yourself to be a fine member " +
-                "of my crew.",
+                "Your Quest Log has been updated. Captain " +
+                "Flint's quest is complete, and my quest " +
+                "has taken its place in the Story tab.",
 
             onNext: nextStep,
         },
 
-        // REWARD DIALOGUE
-        101: {
-            speaker: "Captain Redbeard",
+        17: {
+            speaker: "Edith",
 
             text:
-                "The Pirate's Voyage is complete! " +
-                `Quest reward: ${storyQuest?.reward ?? "200 XP"}. ` +
-                "Keep exploring, completing quests, " +
-                "and growing stronger!",
+                "Begin your adventure by visiting Morsani Hall, " +
+                "the Health and Technology Building, " +
+                "and McKay Hall.",
 
             onNext: nextStep,
         },
 
-        // END OF STORY CHAPTER
-        102: {
-            speaker: "Captain Redbeard",
+        18: {
+            speaker: "Edith",
+
+            text:
+                "Next, visit the Health and Wellness Center " +
+                "and Vaughn Center. These locations will " +
+                "help ye discover important campus resources.",
+
+            onNext: nextStep,
+        },
+
+        19: {
+            speaker: "Edith",
+
+            text:
+                "Complete all five objectives and earn " +
+                `${edithQuest?.reward ?? "200 XP"}! ` +
+                "Keep your Quest Log close and enjoy " +
+                "your adventure!",
+
+            nextLabel: "Begin The Pirate's Voyage",
+
+            onNext: () => {
+                setStep(20);
+            },
+        },
+
+        // STEP 20:
+        // WAIT FOR EDITH'S QUEST TO COMPLETE
+
+        // ======================================
+        // EDITH COMPLETION
+        // ======================================
+
+        21: {
+            speaker: "Edith",
+
+            text:
+                "Shiver me timbers! You've completed " +
+                "The Pirate's Voyage!",
+
+            onNext: nextStep,
+        },
+
+        22: {
+            speaker: "Edith",
+
+            text:
+                "You've discovered important locations " +
+                "around campus and proven yourself to be " +
+                "a worthy member of my crew!",
+
+            onNext: nextStep,
+        },
+
+        23: {
+            speaker: "Edith",
+
+            text:
+                `You've earned ${edithQuest?.reward ?? "200 XP"}! ` +
+                "There are still plenty of side quests " +
+                "and adventures waiting for ye.",
+
+            onNext: nextStep,
+        },
+
+        24: {
+            speaker: "Captain Flint",
+
+            text:
+                "SQUAWK! Congratulations, matey! Keep " +
+                "exploring, collecting experience, and " +
+                "becoming a legendary pirate!",
+
+            onNext: nextStep,
+        },
+
+        25: {
+            speaker: "Edith",
 
             text:
                 "Your adventure has only just begun. " +
-                "There are plenty more treasures, friendships, " +
-                "and opportunities waiting for ye. " +
-                "Until next time, matey!",
+                "Explore the campus, meet new people, " +
+                "and make the most of your journey. " +
+                "Good luck and fair winds, matey!",
 
-            nextLabel: "Finish",
+            nextLabel: "Continue Exploring",
 
             onNext: () => {
-                setVisible(false);
+                setStep(30);
             },
         },
     };
@@ -251,15 +295,15 @@ export default function StoryQuest({ quests = [] }) {
     // GET CURRENT DIALOGUE
     const currentDialogue = dialogue[step];
 
-    // DO NOT DISPLAY INVALID OR HIDDEN DIALOGUE
-    if (!visible || !currentDialogue) {
+    // HIDE DIALOGUE WHILE COMPLETING QUESTS
+    if (!currentDialogue) {
         return null;
     }
 
     // DISPLAY RPG TEXT BOX
     return (
         <RPGTextBox
-            visible={visible}
+            visible={true}
             speaker={currentDialogue.speaker}
             text={currentDialogue.text}
             choices={currentDialogue.choices ?? []}

@@ -1,56 +1,120 @@
-// Updates quest objectives when the player completes an action.
-// Works with building visits, movement, and campus entry.
 
 export function updateQuestProgress(quests, objectiveId) {
-    return quests.map((quest) => {
-        // Skip quests that are already completed
-        if (quest.completed) {
+
+    // NORMALIZE OBJECTIVE IDS
+    const normalizeId = (id) => {
+        const value = String(id ?? "")
+            .trim()
+            .toLowerCase();
+
+        const aliases = {
+            mackay: "mckay",
+            "health-wellness": "dickey",
+            "health and wellness center": "dickey",
+            "health and technology building": "tech",
+            "mckay hall": "mckay",
+            "morsani hall": "morsani",
+            "vaughn center": "vaughn",
+        };
+
+        return aliases[value] ?? value;
+    };
+
+    const targetId = normalizeId(objectiveId);
+
+    if (!targetId) {
+        return quests;
+    }
+
+    let questsChanged = false;
+
+    // UPDATE ACTIVE QUESTS
+    const updatedQuests = quests.map((quest) => {
+
+        // IGNORE COMPLETED OR LOCKED QUESTS
+        if (
+            quest.completed ||
+            quest.status === "locked"
+        ) {
             return quest;
         }
 
         let changed = false;
 
-        const objectives = quest.objectives.map((objective) => {
-            // Ignore invalid objectives
-            if (
-                objective === null ||
-                typeof objective !== "object" ||
-                objective.completed
-            ) {
+        const objectives = quest.objectives.map(
+            (objective) => {
+
+                if (
+                    !objective ||
+                    typeof objective !== "object"
+                ) {
+                    return objective;
+                }
+
+                // MATCH BUILDING OR MOVEMENT OBJECTIVE
+                if (
+                    normalizeId(objective.id) === targetId &&
+                    !objective.completed
+                ) {
+                    changed = true;
+
+                    return {
+                        ...objective,
+                        completed: true,
+                    };
+                }
+
                 return objective;
             }
+        );
 
-            // Check whether the player's action matches the objective
-            if (objective.id !== objectiveId) {
-                return objective;
-            }
-
-            changed = true;
-
-            return {
-                ...objective,
-                completed: true,
-            };
-        });
-
-        // Do not update quests without matching objectives
         if (!changed) {
             return quest;
         }
 
-        // Check whether every objective is completed
+        questsChanged = true;
+
+        // CHECK QUEST COMPLETION
         const completed = objectives.every(
-            (objective) =>
-                objective !== null &&
-                typeof objective === "object" &&
-                objective.completed === true
+            (objective) => objective?.completed === true
         );
 
         return {
             ...quest,
             objectives,
             completed,
-            status: completed ? "completed" : "in_progress",
+            status: completed
+                ? "completed"
+                : "in_progress",
         };
     });
+
+    // CHECK CAPTAIN FLINT'S QUEST
+    const flintCompleted = updatedQuests.some(
+        (quest) =>
+            quest.id === 6 &&
+            quest.completed
+    );
+
+    // UNLOCK EDITH'S QUEST
+    const finalQuests = updatedQuests.map((quest) => {
+
+        if (
+            flintCompleted &&
+            quest.id === 5 &&
+            quest.status === "locked"
+        ) {
+            questsChanged = true;
+
+            return {
+                ...quest,
+                status: "in_progress",
+            };
+        }
+
+        return quest;
+    });
+
+    // AVOID UNNECESSARY STATE UPDATES
+    return questsChanged ? finalQuests : quests;
 }

@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+} from "react";
 
 import {
   View,
@@ -9,16 +15,9 @@ import {
   Image,
 } from "react-native";
 
-//code from: https://codeworkshop.dev/doc/2020-03-01-creating-an-rpg-dialog-effect-with-react-and-react-spring
+// Dialogue components
 import DialogBox from "./components/DialogBox";
-
-
-// Just hard coding these for now to demonstrate our DialogBox component.
-const messages = [
-  "This is a very cool RPG dialog message.",
-  "If you would like to see more awesome stuff, check out the other writeups at codeworkshop.dev!",
-  "Remember to wash your hands!",
-];
+import StoryQuest from "./components/StoryQuest";
 
 // Campus buildings
 import buildings from "./data/buildings";
@@ -26,11 +25,18 @@ import buildings from "./data/buildings";
 // Game components
 import Building from "./components/Building";
 import PlayableCharacterView from "./components/PlayableCharacter";
-import QuestWindow, { initialQuests } from "./components/QuestWindow";
+import QuestWindow, {
+  initialQuests,
+} from "./components/QuestWindow";
 
 // Game systems
-import { isPlayerAtBuilding } from "./systems/buildingCollision";
-import { updateQuestProgress } from "./systems/questTracker";
+import {
+  isPlayerAtBuilding,
+} from "./systems/buildingCollision";
+
+import {
+  updateQuestProgress,
+} from "./systems/questTracker";
 
 // Character -> Player -> PlayableCharacter
 import {
@@ -45,95 +51,106 @@ const WORLD_HEIGHT = 1250;
 const PLAYER_WIDTH = 40;
 const PLAYER_HEIGHT = 48;
 
-// SCENES Constants 
+// ==========================================
+// STORY SCENES
+// ==========================================
+
 const SCENES = {
   prologue_p1: {
     type: "image",
+
     image: require("./assets/backgrounds/prologue1.png"),
+
     portrait: require("./assets/portraits/guide_port.png"),
+
     dialogue: [
-      "Ahoy matey! I’m Edith I’ll be your mentor on this journey! Are you ready to become the greatest pirate to ever be and set sail on this journey away from home?", 
-      "That’s a fine name indeed… I’ll tell you what [name], fill out this archive here and I’ll give you your first task.",
-      // prompt user to fill out profile {major, minor, advisor, classes and their buildings, dorm building.} 
-      "We still have a bit longer till we reach land ho. Tell me a little more about yourself. As we both know your studies are important, but there is more to life than your books! What do you like doing in your free time?",
-      // prompt user to fill out profile p2 {fitness level, social prefrences, time management skills, ect...}
-      "OHO! Very interesting… I’ll keep this all in mind as I guide you through the rough waters of your first semester here. ",
-      "Look ahead! LAND HO!!! PREPARE TO DOCK! ",
-      "What a lovely place…oh I forgot to mention… as you complete the tasks I give you, I’ll give you a small reward for your trouble, feel free to trade them later for any cosmetics you like.",
-      "Here, I’ll give you your first task now… open the map and visit each of the buildings your class is in, even if you’ve been before it will be good for you to remember them!",
-      // once tasks completed 
-      "Good Work! Knowing where your classes are will help you to stay on top of your studies here! As promised, here's a small reward you can use later.",
+      "Ahoy matey! I'm Edith, your mentor on this journey! Are you ready to become the greatest pirate and set sail on an adventure away from home?",
 
+      "Welcome aboard! Together, we'll navigate the rough waters of your first semester.",
 
+      "Every great pirate needs to learn how to explore unfamiliar territory.",
+
+      "My trusty parrot, Captain Flint, will teach you everything you need to know about moving around campus.",
+
+      "Once you've completed his training, I'll send you on your first adventure: The Pirate's Voyage!",
+
+      "Your adventure will take you to important locations around campus, where you'll discover valuable resources and earn experience.",
+
+      "As you complete quests, you'll receive rewards for your hard work.",
+
+      "Look ahead! LAND HO! PREPARE TO DOCK!",
+
+      "Captain Flint is waiting for you on campus. Good luck and fair winds, matey!",
     ],
-    nextScene: "campus"
+
+    nextScene: "campus",
   },
+
   campus: {
     type: "game",
   },
 };
 
+// ==========================================
+// PROLOGUE CHOICES
+// ==========================================
+
 const SCENE_CHOICES = [
   {
     id: "excited",
     label: "Yes! I am excited",
-    response: "Great! The sea is vast and wide with so much to do. Let's get you started out, first tell me your name…",
+    response:
+        "Great! The sea is vast and wide, with plenty of adventures waiting for you. You'll make a fine pirate!",
   },
+
   {
     id: "nervous",
-    label: "I'm nervous…",
-    response: "That’s okay we’ll guide our sails to some resources close to home that can help ease your mind, but first tell me, what’s your name, matey?",
+    label: "I'm nervous...",
+    response:
+        "That's okay, matey! Captain Flint and I will guide you through your journey. You won't have to navigate these waters alone.",
   },
 ];
 
-// Resolve building IDs and names to quest objective IDs.
-// These aliases account for different naming conventions in campus data.
-const QUEST_BUILDINGS = {
-  mckay: "mackay",
-  mackay: "mackay",
-  mckayhall: "mackay",
-  mackayhall: "mackay",
-  morsani: "morsani",
-  morsanihall: "morsani",
-  tech: "jenkins",
-  jenkins: "jenkins",
-  jenkinshealthandtechnologybuilding: "jenkins",
-  straz: "straz",
-  strazhall: "straz",
-  pepin: "pepin",
-  pepinstadium: "pepin",
-  library: "library",
-  macdonaldkelcelibrary: "library",
-};
+// ==========================================
+// BUILDING QUEST OBJECTIVES
+// ==========================================
 
 function resolveBuildingObjective(building) {
-  const candidates = [building.id, building.name, building.title, building.label];
-  for (const value of candidates) {
-    if (value == null) continue;
-    const normalized = String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (QUEST_BUILDINGS[normalized]) return QUEST_BUILDINGS[normalized];
-    if (normalized.includes("jenkins")) return "jenkins";
-    if (normalized.includes("macdonald") && normalized.includes("library")) return "library";
-    if (normalized.includes("pepin")) return "pepin";
-    if (normalized.includes("straz")) return "straz";
+
+  // Ignore invalid buildings and the background map
+  if (!building?.id || building.type === "map") {
+    return null;
   }
-  return null;
+
+  // Use the actual ID from buildings.js
+  return building.id;
 }
 
-// Create initial quest state
+// ==========================================
+// CREATE INITIAL QUEST STATE
+// ==========================================
+
 function createInitialQuests() {
+
   return initialQuests.map((quest) => ({
     ...quest,
-    objectives: (quest.objectives ?? []).map((objective) =>
-        typeof objective === "object" && objective !== null
-            ? { ...objective }
-            : objective
+
+    objectives: (quest.objectives ?? []).map(
+        (objective) =>
+            typeof objective === "object" &&
+            objective !== null
+                ? { ...objective }
+                : objective
     ),
   }));
 }
 
-// Create a new player while preserving progress
+// ==========================================
+// COPY PLAYER AND PRESERVE PROGRESS
+// ==========================================
+
 function copyPlayer(previous, level = previous.level) {
+
   const updated = new PlayableCharacterModel(
       previous.name,
       previous.health,
@@ -150,32 +167,65 @@ function copyPlayer(previous, level = previous.level) {
   return updated;
 }
 
+// ==========================================
+// GAME WORLD
+// ==========================================
+
 export default function GameWorld() {
-  const [activeScene, setActiveScene] = useState("prologue_p1");
-  const [showSceneChoices, setShowSceneChoices] = useState(false);
-  const [selectedSceneChoice, setSelectedSceneChoice] = useState(null);
+
+  // ======================================
+  // SCENE STATE
+  // ======================================
+
+  const [activeScene, setActiveScene] =
+      useState("prologue_p1");
+
+  const [showSceneChoices, setShowSceneChoices] =
+      useState(false);
+
+  const [selectedSceneChoice, setSelectedSceneChoice] =
+      useState(null);
+
   const selectedChoice = SCENE_CHOICES.find(
-    (choice) => choice.id === selectedSceneChoice
+      (choice) => choice.id === selectedSceneChoice
   );
 
+  // Select prologue response
   const chooseSceneOption = (choiceId) => {
+
     setSelectedSceneChoice(choiceId);
     setShowSceneChoices(false);
   };
 
+  // Advance to next scene
   const goToNextScene = useCallback(() => {
+
     setActiveScene((currentScene) => {
-      if (currentScene === "prologue_p1" && !selectedSceneChoice) {
+
+      if (
+          currentScene === "prologue_p1" &&
+          !selectedSceneChoice
+      ) {
+
         setShowSceneChoices(true);
+
         return currentScene;
       }
 
-      return SCENES[currentScene]?.nextScene ?? currentScene;
+      return (
+          SCENES[currentScene]?.nextScene ??
+          currentScene
+      );
     });
+
   }, [selectedSceneChoice]);
 
-  // Create player from inherited class
+  // ======================================
+  // PLAYER STATE
+  // ======================================
+
   const [player, setPlayer] = useState(() =>
+
       new PlayableCharacterModel(
           "Hero",
           100,
@@ -187,23 +237,43 @@ export default function GameWorld() {
       )
   );
 
-  // Store quest progress
-  const [quests, setQuests] = useState(createInitialQuests);
+  // ======================================
+  // QUEST STATE
+  // ======================================
 
-  // Controls quest window visibility
-  const [questOpen, setQuestOpen] = useState(false);
+  const [quests, setQuests] =
+      useState(createInitialQuests);
 
-  // Track visited buildings to avoid repeated updates
-  const visitedBuildings = useRef(new Set());
+  const [questOpen, setQuestOpen] =
+      useState(false);
 
-  // Track movement between renders to complete directional objectives.
-  const previousPosition = useRef({ x: player.x, y: player.y });
+  // Track previous player position
+  const previousPosition = useRef({
+    x: player.x,
+    y: player.y,
+  });
 
-  // Track XP rewards already granted so quest state changes cannot grant them twice.
+  // Prevent duplicate XP rewards
   const claimedXpRewards = useRef(new Set());
 
-  // Move player using PlayableCharacter class
+  // Track whether Edith's quest is active
+  const edithQuestActive = quests.some(
+      (quest) =>
+          quest.id === 5 &&
+          quest.status === "in_progress" &&
+          !quest.completed
+  );
+
+  // ======================================
+  // PLAYER MOVEMENT
+  // ======================================
+
   const movePlayer = useCallback((direction) => {
+
+    // Prevent movement during the prologue
+    if (activeScene !== "campus") {
+      return;
+    }
 
     setPlayer((previous) => {
 
@@ -231,7 +301,7 @@ export default function GameWorld() {
           return previous;
       }
 
-      // Keep player inside campus boundaries
+      // Keep player inside horizontal boundaries
       updated.x = Math.max(
           0,
           Math.min(
@@ -240,6 +310,7 @@ export default function GameWorld() {
           )
       );
 
+      // Keep player inside vertical boundaries
       updated.y = Math.max(
           0,
           Math.min(
@@ -248,7 +319,7 @@ export default function GameWorld() {
           )
       );
 
-      // Avoid unnecessary updates if player cannot move
+      // Ignore movement if position did not change
       if (
           updated.x === previous.x &&
           updated.y === previous.y
@@ -259,98 +330,229 @@ export default function GameWorld() {
       return updated;
     });
 
-  }, []);
+  }, [activeScene]);
 
-  // Update movement quests only after the player actually changes position.
+  // ======================================
+  // CAPTAIN FLINT MOVEMENT QUEST
+  // ======================================
+
   useEffect(() => {
+
+    if (activeScene !== "campus") {
+
+      previousPosition.current = {
+        x: player.x,
+        y: player.y,
+      };
+
+      return;
+    }
+
     const previous = previousPosition.current;
+
     const completedActions = [];
 
-    if (player.x > previous.x) completedActions.push("east");
-    if (player.x < previous.x) completedActions.push("west");
-    if (player.y > previous.y) completedActions.push("south");
-    if (player.y < previous.y) completedActions.push("north");
-
-    previousPosition.current = { x: player.x, y: player.y };
-
-    if (completedActions.length > 0) {
-      // The player starts on the campus map; first movement confirms entry.
-      completedActions.push("campus");
-      setQuests((previousQuests) =>
-        completedActions.reduce(
-          (currentQuests, objectiveId) => updateQuestProgress(currentQuests, objectiveId),
-          previousQuests
-        )
-      );
+    // Detect east movement
+    if (player.x > previous.x) {
+      completedActions.push("east");
     }
-  }, [player.x, player.y]);
 
-  // Detect visits for both building-based quests.
+    // Detect west movement
+    if (player.x < previous.x) {
+      completedActions.push("west");
+    }
+
+    // Detect south movement
+    if (player.y > previous.y) {
+      completedActions.push("south");
+    }
+
+    // Detect north movement
+    if (player.y < previous.y) {
+      completedActions.push("north");
+    }
+
+    // Save current position
+    previousPosition.current = {
+      x: player.x,
+      y: player.y,
+    };
+
+    if (completedActions.length === 0) {
+      return;
+    }
+
+    // Complete campus entry objective
+    completedActions.push("campus");
+
+    // Update movement quests
+    setQuests((previousQuests) =>
+
+        completedActions.reduce(
+            (currentQuests, objectiveId) =>
+
+                updateQuestProgress(
+                    currentQuests,
+                    objectiveId
+                ),
+
+            previousQuests
+        )
+    );
+
+  }, [
+    player.x,
+    player.y,
+    activeScene,
+  ]);
+
+  // ======================================
+  // EDITH'S PIRATE VOYAGE
+  // BUILDING QUEST TRACKING
+  // ======================================
+
   useEffect(() => {
-    const newlyVisited = [];
+
+    // Only detect buildings on campus
+    if (activeScene !== "campus") {
+      return;
+    }
+
+    const visitedObjectives = [];
 
     buildings.forEach((building) => {
-      const objectiveId = resolveBuildingObjective(building);
-      if (!objectiveId || visitedBuildings.current.has(objectiveId)) return;
 
+      // Get actual building ID
+      const objectiveId =
+          resolveBuildingObjective(building);
+
+      // Ignore background map and invalid IDs
+      if (!objectiveId) {
+        return;
+      }
+
+      // Check if player overlaps building
       if (isPlayerAtBuilding(player, building)) {
-        visitedBuildings.current.add(objectiveId);
-        newlyVisited.push(objectiveId);
+
+        visitedObjectives.push(objectiveId);
       }
     });
 
-    if (newlyVisited.length > 0) {
-      setQuests((previousQuests) =>
-        newlyVisited.reduce(
-          (currentQuests, objectiveId) => updateQuestProgress(currentQuests, objectiveId),
-          previousQuests
-        )
-      );
+    if (visitedObjectives.length === 0) {
+      return;
     }
-  }, [player.x, player.y]);
 
-  // Grant numeric XP quest rewards. Player.gainExperience applies the level formula.
+    // Update all active quests
+    // Buildings can count again after a new quest unlocks
+    setQuests((previousQuests) =>
+
+        visitedObjectives.reduce(
+            (currentQuests, objectiveId) =>
+
+                updateQuestProgress(
+                    currentQuests,
+                    objectiveId
+                ),
+
+            previousQuests
+        )
+    );
+
+  }, [
+    player.x,
+    player.y,
+    activeScene,
+    edithQuestActive,
+  ]);
+
+  // ======================================
+  // QUEST EXPERIENCE REWARDS
+  // ======================================
+
   useEffect(() => {
 
-    const newlyCompletedXpQuests = quests.filter((quest) => {
-      if (!quest.completed || claimedXpRewards.current.has(quest.id)) {
-        return false;
-      }
+    const newlyCompletedXpQuests =
+        quests.filter((quest) => {
 
-      const xpReward = String(quest.reward).match(/(\d+)\s*XP/i);
-      if (!xpReward) return false;
+          // Ignore incomplete quests
+          if (!quest.completed) {
+            return false;
+          }
 
-      claimedXpRewards.current.add(quest.id);
-      return true;
-    });
+          // Prevent duplicate rewards
+          if (
+              claimedXpRewards.current.has(quest.id)
+          ) {
+            return false;
+          }
 
-    const xpToAward = newlyCompletedXpQuests.reduce((total, quest) => {
-      const xpReward = String(quest.reward).match(/(\d+)\s*XP/i);
-      return total + (xpReward ? Number(xpReward[1]) : 0);
-    }, 0);
+          const xpReward =
+              String(quest.reward).match(
+                  /(\d+)\s*XP/i
+              );
 
+          if (!xpReward) {
+            return false;
+          }
+
+          claimedXpRewards.current.add(quest.id);
+
+          return true;
+        });
+
+    // Calculate total XP earned
+    const xpToAward =
+        newlyCompletedXpQuests.reduce(
+            (total, quest) => {
+
+              const xpReward =
+                  String(quest.reward).match(
+                      /(\d+)\s*XP/i
+                  );
+
+              return total + (
+                  xpReward
+                      ? Number(xpReward[1])
+                      : 0
+              );
+            },
+
+            0
+        );
+
+    // Grant XP using inherited player class
     if (xpToAward > 0) {
+
       setPlayer((previous) => {
+
         const updated = copyPlayer(previous);
+
         updated.gainExperience(xpToAward);
+
         return updated;
       });
     }
 
   }, [quests]);
 
-  // Keyboard movement for Expo Web
+  // ======================================
+  // KEYBOARD MOVEMENT
+  // ======================================
+
   useEffect(() => {
 
-    if (typeof window === "undefined") {
+    if (
+        typeof window === "undefined" ||
+        activeScene !== "campus"
+    ) {
       return;
     }
 
     const handleKeyDown = (event) => {
 
-      // Ignore typing inside input fields
       const tag = event.target?.tagName;
 
+      // Ignore typing inside input fields
       if (
           tag === "INPUT" ||
           tag === "TEXTAREA" ||
@@ -360,6 +562,7 @@ export default function GameWorld() {
       }
 
       const directions = {
+
         w: "up",
         arrowup: "up",
 
@@ -377,7 +580,9 @@ export default function GameWorld() {
           directions[event.key.toLowerCase()];
 
       if (direction) {
+
         event.preventDefault();
+
         movePlayer(direction);
       }
     };
@@ -388,164 +593,280 @@ export default function GameWorld() {
     );
 
     return () => {
+
       window.removeEventListener(
           "keydown",
           handleKeyDown
       );
     };
 
-  }, [movePlayer]);
+  }, [movePlayer, activeScene]);
+
+  // ======================================
+  // DISPLAY GAME
+  // ======================================
 
   return (
+
       <View style={styles.container}>
+
         {SCENES[activeScene].type === "image" ? (
-          <View style={styles.sceneContainer}>
-            <Image
-              source={SCENES[activeScene].image}
-              style={styles.sceneImage}
-              resizeMode="cover"
-            />
 
-            {SCENES[activeScene].portrait && (
-              <View style={styles.portraitContainer}>
-                <Image
-                  source={SCENES[activeScene].portrait}
-                  style={styles.portraitImage}
-                  resizeMode="contain"
-                />
-              </View>
-            )}
+            // ==========================
+            // PROLOGUE SCENE
+            // ==========================
 
-            <View style={styles.sceneDialogPanel}>
-              <DialogBox
-                key={`${activeScene}-${selectedSceneChoice ?? "none"}`}
-                messages={
-                  activeScene === "prologue_p1"
-                    ? selectedChoice
-                      ? [
-                          SCENES[activeScene].dialogue[0],
-                          selectedChoice.response,
-                          ...SCENES[activeScene].dialogue.slice(1),
-                        ]
-                      : SCENES[activeScene].dialogue.slice(0, 1)
-                    : SCENES[activeScene].dialogue
-                }
-                initialMessageIndex={
-                  activeScene === "prologue_p1" && selectedChoice
-                    ? 1
-                    : 0
-                }
-                onComplete={goToNextScene}
+            <View style={styles.sceneContainer}>
+
+              <Image
+                  source={SCENES[activeScene].image}
+                  style={styles.sceneImage}
+                  resizeMode="cover"
               />
-              {showSceneChoices && (
-                <View style={styles.sceneChoices}>
-                  {SCENE_CHOICES.map((choice) => (
-                    <Pressable
-                      key={choice.id}
-                      style={styles.choiceButton}
-                      onPress={() => chooseSceneOption(choice.id)}
-                    >
-                      <Text style={styles.choiceText}>{choice.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+
+              {/* EDITH PORTRAIT */}
+              {SCENES[activeScene].portrait && (
+
+                  <View style={styles.portraitContainer}>
+
+                    <Image
+                        source={
+                          SCENES[activeScene].portrait
+                        }
+                        style={styles.portraitImage}
+                        resizeMode="contain"
+                    />
+
+                  </View>
               )}
+
+              {/* PROLOGUE DIALOGUE */}
+              <View style={styles.sceneDialogPanel}>
+
+                <DialogBox
+
+                    key={
+                      `${activeScene}-${selectedSceneChoice ?? "none"}`
+                    }
+
+                    messages={
+                      activeScene === "prologue_p1"
+
+                          ? selectedChoice
+
+                              ? [
+                                SCENES[activeScene]
+                                    .dialogue[0],
+
+                                selectedChoice.response,
+
+                                ...SCENES[activeScene]
+                                    .dialogue.slice(1),
+                              ]
+
+                              : SCENES[activeScene]
+                                  .dialogue.slice(0, 1)
+
+                          : SCENES[activeScene].dialogue
+                    }
+
+                    initialMessageIndex={
+                      activeScene === "prologue_p1" &&
+                      selectedChoice
+                          ? 1
+                          : 0
+                    }
+
+                    onComplete={goToNextScene}
+                />
+
+                {/* PLAYER CHOICES */}
+                {showSceneChoices && (
+
+                    <View style={styles.sceneChoices}>
+
+                      {SCENE_CHOICES.map((choice) => (
+
+                          <Pressable
+                              key={choice.id}
+                              style={styles.choiceButton}
+                              onPress={() =>
+                                  chooseSceneOption(choice.id)
+                              }
+                          >
+
+                            <Text style={styles.choiceText}>
+                              {choice.label}
+                            </Text>
+
+                          </Pressable>
+                      ))}
+
+                    </View>
+                )}
+
+              </View>
+
             </View>
-          </View>
+
         ) : (
-          <>
-            {/* CAMPUS MAP */}
-            <ScrollView
-                style={styles.screen}
-                contentContainerStyle={{ height: WORLD_HEIGHT }}
-                showsVerticalScrollIndicator={false}
-                bounces={false}
-            >
+
+            <>
+
+              {/* ====================== */}
+              {/* CAMPUS MAP             */}
+              {/* ====================== */}
+
               <ScrollView
-                  horizontal
-                  contentContainerStyle={{ width: WORLD_WIDTH }}
-                  showsHorizontalScrollIndicator={false}
+                  style={styles.screen}
+                  contentContainerStyle={{
+                    height: WORLD_HEIGHT,
+                  }}
+                  showsVerticalScrollIndicator={false}
                   bounces={false}
               >
-                <View style={styles.gameWorld}>
-                  {buildings.map((building) => (
-                      <Building
-                          key={building.id}
-                          building={building}
-                      />
-                  ))}
 
-                  <PlayableCharacterView
-                      x={player.x}
-                      y={player.y}
-                  />
-                </View>
+                <ScrollView
+                    horizontal
+                    contentContainerStyle={{
+                      width: WORLD_WIDTH,
+                    }}
+                    showsHorizontalScrollIndicator={false}
+                    bounces={false}
+                >
+
+                  <View style={styles.gameWorld}>
+
+                    {/* CAMPUS BUILDINGS */}
+                    {buildings.map((building) => (
+
+                        <Building
+                            key={building.id}
+                            building={building}
+                        />
+                    ))}
+
+                    {/* PLAYABLE CHARACTER */}
+                    <PlayableCharacterView
+                        x={player.x}
+                        y={player.y}
+                    />
+
+                  </View>
+
+                </ScrollView>
+
               </ScrollView>
-            </ScrollView>
 
-            <View style={styles.dialogPanel}>
-              <DialogBox
-                key="campus-dialog"
-                messages={messages}
-              />
-            </View>
+              {/* ====================== */}
+              {/* DIRECTIONAL CONTROLS   */}
+              {/* ====================== */}
 
-            {/* DIRECTIONAL CONTROLS */}
-            <View style={styles.controls}>
+              <View style={styles.controls}>
+
+                <Pressable
+                    style={styles.button}
+                    onPress={() => movePlayer("up")}
+                >
+
+                  <Text style={styles.buttonText}>
+                    ↑
+                  </Text>
+
+                </Pressable>
+
+                <View style={styles.horizontalControls}>
+
+                  <Pressable
+                      style={styles.button}
+                      onPress={() => movePlayer("left")}
+                  >
+
+                    <Text style={styles.buttonText}>
+                      ←
+                    </Text>
+
+                  </Pressable>
+
+                  <Pressable
+                      style={styles.button}
+                      onPress={() => movePlayer("down")}
+                  >
+
+                    <Text style={styles.buttonText}>
+                      ↓
+                    </Text>
+
+                  </Pressable>
+
+                  <Pressable
+                      style={styles.button}
+                      onPress={() => movePlayer("right")}
+                  >
+
+                    <Text style={styles.buttonText}>
+                      →
+                    </Text>
+
+                  </Pressable>
+
+                </View>
+
+              </View>
+
+              {/* ====================== */}
+              {/* QUEST WINDOW           */}
+              {/* ====================== */}
+
+              {questOpen && (
+
+                  <View style={styles.questPanel}>
+
+                    <QuestWindow
+                        player={player}
+                        quests={quests}
+                    />
+
+                  </View>
+              )}
+
+              {/* ====================== */}
+              {/* QUEST WINDOW BUTTON    */}
+              {/* ====================== */}
+
               <Pressable
-                  style={styles.button}
-                  onPress={() => movePlayer("up")}
+                  style={styles.questButton}
+                  onPress={() =>
+                      setQuestOpen((previous) => !previous)
+                  }
               >
-                <Text style={styles.buttonText}>↑</Text>
+
+                <Text style={styles.questButtonText}>
+
+                  {questOpen
+                      ? "Close Quests"
+                      : "Quests"}
+
+                </Text>
+
               </Pressable>
 
-              <View style={styles.horizontalControls}>
-                <Pressable
-                    style={styles.button}
-                    onPress={() => movePlayer("left")}
-                >
-                  <Text style={styles.buttonText}>←</Text>
-                </Pressable>
+              {/* ====================== */}
+              {/* STORY QUEST DIALOGUE   */}
+              {/* ====================== */}
 
-                <Pressable
-                    style={styles.button}
-                    onPress={() => movePlayer("down")}
-                >
-                  <Text style={styles.buttonText}>↓</Text>
-                </Pressable>
+              <StoryQuest quests={quests} />
 
-                <Pressable
-                    style={styles.button}
-                    onPress={() => movePlayer("right")}
-                >
-                  <Text style={styles.buttonText}>→</Text>
-                </Pressable>
-              </View>
-            </View>
-
-            {questOpen && (
-                <View style={styles.questPanel}>
-                  <QuestWindow
-                      player={player}
-                      quests={quests}
-                  />
-                </View>
-            )}
-
-            <Pressable
-                style={styles.questButton}
-                onPress={() => setQuestOpen((previous) => !previous)}
-            >
-              <Text style={styles.questButtonText}>
-                {questOpen ? "Close Quests" : "Quests"}
-              </Text>
-            </Pressable>
-          </>
+            </>
         )}
 
       </View>
   );
 }
+
+// ==========================================
+// STYLES
+// ==========================================
 
 const styles = StyleSheet.create({
 
@@ -553,20 +874,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  // Prologue scene
   sceneContainer: {
     flex: 1,
   },
 
   sceneImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
 
   sceneDialogPanel: {
     position: "absolute",
     right: 20,
     bottom: 20,
-    width: '75%',
+    width: "75%",
     zIndex: 2000,
     elevation: 11,
   },
@@ -590,6 +912,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
+  // Prologue portrait
   portraitContainer: {
     position: "absolute",
     left: 20,
@@ -605,6 +928,7 @@ const styles = StyleSheet.create({
     height: "100%",
   },
 
+  // Campus map
   screen: {
     flex: 1,
     backgroundColor: "#7ec850",
@@ -616,7 +940,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#7ec850",
   },
 
-  // Fixed Quest Log and Character Status panel
+  // Quest window
   questPanel: {
     position: "absolute",
     bottom: 90,
@@ -627,7 +951,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
 
-  // Bottom-left Quest button
+  // Quest button
   questButton: {
     position: "absolute",
     bottom: 20,
@@ -646,15 +970,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "bold",
-  },
-
-  dialogPanel: {
-    position: "absolute",
-    top: 800,
-    right: 20,
-    width: 320,
-    zIndex: 2000,
-    elevation: 11,
   },
 
   // Directional controls
