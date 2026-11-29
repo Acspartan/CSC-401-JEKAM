@@ -92,6 +92,78 @@ export const initialQuests = [
         completed: false,
         status: "locked",
     },
+    // STORY QUEST 3: A PIRATE'S TRAINING
+    {
+        id: 7,
+        type: "story",
+        title: "A Pirate's Training",
+        description:
+            "Every pirate needs to stay strong and healthy. Visit the campus fitness and aquatic centers.",
+        objectives: [
+            {
+                id: "fit",
+                text: "Visit the Fitness and Recreation Center",
+                completed: false,
+            },
+            {
+                id: "pool",
+                text: "Visit the Pool",
+                completed: false,
+            },
+        ],
+        reward: "150 XP",
+        completed: false,
+        status: "locked",
+    },
+
+// STORY QUEST 4: THE GRAND CAMPUS EXPEDITION
+    {
+        id: 8,
+        type: "story",
+        title: "The Grand Campus Expedition",
+        description:
+            "Explore the residence halls across campus and prove yourself to be a legendary navigator.",
+        objectives: [
+            {
+                id: "brevard",
+                text: "Visit Brevard Hall",
+                completed: false,
+            },
+            {
+                id: "austin",
+                text: "Visit Austin Hall",
+                completed: false,
+            },
+            {
+                id: "vaughn",
+                text: "Visit Vaughn Center",
+                completed: false,
+            },
+            {
+                id: "palm",
+                text: "Visit Palm Apartments",
+                completed: false,
+            },
+            {
+                id: "jenkins",
+                text: "Visit Jenkins Hall",
+                completed: false,
+            },
+            {
+                id: "mckay",
+                text: "Visit McKay Hall",
+                completed: false,
+            },
+            {
+                id: "morsani",
+                text: "Visit Morsani Hall",
+                completed: false,
+            },
+        ],
+        reward: "350 XP",
+        completed: false,
+        status: "locked",
+    },
 
     // SIDE QUEST - GETTING TO KNOW THE GAME
     {
