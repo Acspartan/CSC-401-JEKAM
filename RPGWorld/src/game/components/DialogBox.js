@@ -1,17 +1,26 @@
+
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 const DialogBox = ({
   messages = [],
   speaker = "Edith",
   onComplete,
+  onMessageAdvance,
   initialMessageIndex = 0,
   namePrompt = false,
   name = "",
   onNameChange,
   onNameSubmit,
 }) => {
-  const [currentMessage, setCurrentMessage] = useState(initialMessageIndex);
+  const [currentMessage, setCurrentMessage] =
+    useState(initialMessageIndex);
   const [isSavingName, setIsSavingName] = useState(false);
   const [nameSaveError, setNameSaveError] = useState("");
 
@@ -20,23 +29,37 @@ const DialogBox = ({
   }
 
   const handleNext = async () => {
+    if (isSavingName) return;
+
     if (namePrompt && currentMessage === initialMessageIndex) {
       const enteredName = name.trim().replace(/\s+/g, " ");
+
       if (!/^\p{L}+(?: \p{L}+)*$/u.test(enteredName)) {
-        setNameSaveError("Use letters only. Spaces are allowed between names.");
+        setNameSaveError(
+          "Use letters only. Spaces are allowed between names."
+        );
         return;
       }
 
       setIsSavingName(true);
       setNameSaveError("");
+
       try {
         await onNameSubmit?.(enteredName);
       } catch (error) {
-        setNameSaveError(error?.message || "Could not save your name. Please try again.");
+        setNameSaveError(
+          error?.message ||
+          "Could not save your name. Please try again."
+        );
         setIsSavingName(false);
         return;
       }
+
       setIsSavingName(false);
+    }
+
+    if (onMessageAdvance?.(currentMessage) === true) {
+      return;
     }
 
     if (currentMessage < messages.length - 1) {
@@ -48,15 +71,29 @@ const DialogBox = ({
     }
   };
 
+  const resumeDialogue = () => {
+    if (currentMessage < messages.length - 1) {
+      setCurrentMessage((previous) => previous + 1);
+    } else {
+      onComplete?.();
+    }
+  };
+
   return (
     <View style={styles.dialogWindow}>
       <Text style={styles.title}>{speaker}</Text>
-      <Text style={styles.message}>{messages[currentMessage]}</Text>
+
+      <Text style={styles.message}>
+        {messages[currentMessage]}
+      </Text>
+
       {namePrompt && currentMessage === initialMessageIndex && (
         <TextInput
           style={styles.nameInput}
           value={name}
-          onChangeText={(text) => onNameChange?.(text.replace(/[^\p{L} ]/gu, ""))}
+          onChangeText={(text) =>
+            onNameChange?.(text.replace(/[^\p{L} ]/gu, ""))
+          }
           editable={!isSavingName}
           placeholder="Type your name"
           placeholderTextColor="#666"
@@ -66,10 +103,19 @@ const DialogBox = ({
           onSubmitEditing={handleNext}
         />
       )}
-      {nameSaveError ? <Text style={styles.error}>{nameSaveError}</Text> : null}
+
+      {nameSaveError ? (
+        <Text style={styles.error}>{nameSaveError}</Text>
+      ) : null}
+
       <Pressable
         onPress={handleNext}
-        disabled={isSavingName || (namePrompt && currentMessage === initialMessageIndex && !name.trim())}
+        disabled={
+          isSavingName ||
+          (namePrompt &&
+            currentMessage === initialMessageIndex &&
+            !name.trim())
+        }
       >
         <Text style={styles.footer}>
           {isSavingName
