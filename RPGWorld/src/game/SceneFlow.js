@@ -1,5 +1,6 @@
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
+
 import {
   Image,
   Pressable,
@@ -11,72 +12,138 @@ import {
 import DialogBox from "./components/DialogBox";
 import ProfileForm from "./components/ProfileForm";
 
+// ==========================================
+// STORY SCENES
+// ==========================================
+
 const SCENES = {
   prologue_p1: {
     type: "image",
+
     image: require("./assets/backgrounds/prologue1.png"),
+
     portrait: require("./assets/portraits/guide_port.png"),
+
     dialogue: [
-      "Ahoy matey! I’m Edith I’ll be your mentor on this journey! Are you ready to become the greatest pirate to ever be and set sail on this journey away from home?",
-      "That’s a fine name indeed… I’ll tell you what [name], fill out this archive here and I’ll give you your first task.",
-      "We still have a bit longer till we reach land ho. Tell me a little more about yourself. As we both know your studies are important, but there is more to life than your books! What do you like doing in your free time?",
-      "OHO! Very interesting… I’ll keep this all in mind as I guide you through the rough waters of your first semester here.",
-      "Look ahead! LAND HO!!! PREPARE TO DOCK!",
-      "What a lovely place…oh I forgot to mention… as you complete the tasks I give you, I’ll give you a small reward for your trouble, feel free to trade them later for any cosmetics you like.",
-      "Here, I’ll give you your first task now… open the map and visit each of the buildings your class is in, even if you’ve been before it will be good for you to remember them!",
-      "Good Work! Knowing where your classes are will help you to stay on top of your studies here! As promised, here's a small reward you can use later.",
+      "Ahoy matey! I'm Edith, your mentor on this journey! Are you ready to become the greatest pirate and set sail on an adventure away from home?",
+
+      "That's a fine name indeed, [name]! Welcome aboard my ship!",
+
+      "Before we begin, fill out your academic and campus information in this archive.",
+
+      "Now tell me a little more about yourself by filling out your personal preferences.",
+
+      "Together, we'll navigate the rough waters of your first semester and discover everything this campus has to offer.",
+
+      "Every legendary pirate must first learn how to navigate unfamiliar territory.",
+
+      "My trusty parrot, Captain Flint, will teach you how to move around campus.",
+
+      "Once you've completed his training, I'll give you your first adventure: The Pirate's Voyage!",
+
+      "You'll visit important campus buildings, discover valuable resources, and earn experience along the way.",
+
+      "As you complete quests, you'll receive rewards for your hard work.",
+
+      "Look ahead! LAND HO! PREPARE TO DOCK!",
     ],
+
     nextScene: "PlantHall",
   },
+
+  // ======================================
+  // PLANT HALL INTRODUCTION
+  // ======================================
+
+  PlantHall: {
+    type: "image",
+
+    image: require("./assets/backgrounds/plantHallScene.png"),
+
+    portrait: require("./assets/portraits/guide_port.png"),
+
+    dialogue: [
+      "Ah! We've landed on the historic shores of Plant Hall!",
+
+      "Back in my day, this place was a hotel hosting over 500 rooms for travelers like me! Nowadays, it's a hub for classrooms and offices.",
+
+      "This is only one of the many important locations you'll discover during your adventure.",
+
+      "Before I send you exploring, you'll need to learn how to navigate the campus.",
+
+      "Captain Flint is waiting for you. Follow his instructions and complete your first story quest.",
+
+      "Once you've completed his training, I'll send you on The Pirate's Voyage!",
+
+      "Good luck and fair winds, matey!",
+    ],
+
+    nextScene: "campus",
+  },
+
+  // ======================================
+  // CAMPUS GAME WORLD
+  // ======================================
 
   campus: {
     type: "game",
   },
-
-  PlantHall: {
-    type: "image",
-    image: require("./assets/backgrounds/plantHallScene.png"),
-    portrait: require("./assets/portraits/guide_port.png"),
-    dialogue: [
-      "Ah! We've landed on the historic shores of Plant Hall! Back in my day this place used to be a hotel hosting over 500 rooms for travelers like me! Nowadays it's a hub for classrooms and offices",
-    ],
-    nextScene: "PlantHall",
-  },
 };
+
+// ==========================================
+// PLAYER DIALOGUE CHOICES
+// ==========================================
 
 const SCENE_CHOICES = [
   {
     id: "excited",
+
     label: "Yes! I am excited",
+
     response:
-      "Great! The sea is vast and wide with so much to do. Let's get you started out, first tell me your name…",
+      "Great! The sea is vast and wide with so much to do. Let's get you started. First, tell me your name, matey!",
   },
+
   {
     id: "nervous",
-    label: "I'm nervous…",
+
+    label: "I'm nervous...",
+
     response:
-      "That’s okay we’ll guide our sails to some resources close to home that can help ease your mind, but first tell me, what’s your name, matey?",
+      "That's okay, matey! Captain Flint and I will guide you through these unfamiliar waters. First, tell me your name.",
   },
 ];
 
+// ==========================================
+// SCENE FLOW
+// ==========================================
+
 export function useSceneFlow() {
   const [activeScene, setActiveScene] = useState("prologue_p1");
+
   const [showSceneChoices, setShowSceneChoices] = useState(false);
+
   const [selectedSceneChoice, setSelectedSceneChoice] = useState(null);
+
   const [playerName, setPlayerName] = useState("");
 
   const selectedChoice = SCENE_CHOICES.find(
     (choice) => choice.id === selectedSceneChoice
   );
 
+  // Select player response
   const chooseSceneOption = (choiceId) => {
     setSelectedSceneChoice(choiceId);
     setShowSceneChoices(false);
   };
 
+  // Advance to next scene
   const goToNextScene = useCallback(() => {
     setActiveScene((currentScene) => {
-      if (currentScene === "prologue_p1" && !selectedSceneChoice) {
+      if (
+        currentScene === "prologue_p1" &&
+        !selectedSceneChoice
+      ) {
         setShowSceneChoices(true);
         return currentScene;
       }
@@ -98,6 +165,10 @@ export function useSceneFlow() {
   };
 }
 
+// ==========================================
+// SCENE SCREEN
+// ==========================================
+
 export function SceneScreen({
   activeScene,
   selectedSceneChoice,
@@ -116,22 +187,20 @@ export function SceneScreen({
   const [academicProfile, setAcademicProfile] = useState(null);
   const [personalProfile, setPersonalProfile] = useState(null);
 
-  const dialogRef = useRef(null);
-
   // The selected response is inserted at index 1.
-  // The academic prompt is at index 2.
-  // The personal prompt is at index 3.
+  // The academic prompt is at index 3.
+  // The personal prompt is at index 4.
   const handleMessageAdvance = (messageIndex) => {
     if (activeScene !== "prologue_p1" || !selectedChoice) {
       return false;
     }
 
-    if (messageIndex === 2 && !academicProfile) {
+    if (messageIndex === 3 && !academicProfile) {
       setActiveProfile("academic");
       return true;
     }
 
-    if (messageIndex === 3 && !personalProfile) {
+    if (messageIndex === 4 && !personalProfile) {
       setActiveProfile("personal");
       return true;
     }
@@ -139,6 +208,7 @@ export function SceneScreen({
     return false;
   };
 
+  // Save profiles temporarily in React state
   const handleProfileSave = (profileData) => {
     if (activeProfile === "academic") {
       setAcademicProfile(profileData);
@@ -151,14 +221,21 @@ export function SceneScreen({
     setActiveProfile(null);
   };
 
+  if (!scene || scene.type !== "image") {
+    return null;
+  }
+
   return (
     <View style={styles.sceneContainer}>
+
+      {/* BACKGROUND IMAGE */}
       <Image
         source={scene.image}
         style={styles.sceneImage}
         resizeMode="cover"
       />
 
+      {/* EDITH PORTRAIT */}
       {scene.portrait && (
         <View style={styles.portraitContainer}>
           <Image
@@ -169,6 +246,7 @@ export function SceneScreen({
         </View>
       )}
 
+      {/* DIALOGUE PANEL */}
       <View style={styles.sceneDialogPanel}>
         <DialogBox
           key={`${activeScene}-${selectedSceneChoice ?? "none"}`}
@@ -179,14 +257,19 @@ export function SceneScreen({
                     scene.dialogue[0],
                     selectedChoice.response,
                     ...scene.dialogue.slice(1).map((message) =>
-                      message.replace("[name]", player.name)
+                      message.replace(
+                        "[name]",
+                        playerName || player?.name || ""
+                      )
                     ),
                   ]
                 : scene.dialogue.slice(0, 1)
               : scene.dialogue
           }
           initialMessageIndex={
-            activeScene === "prologue_p1" && selectedChoice ? 1 : 0
+            activeScene === "prologue_p1" && selectedChoice
+              ? 1
+              : 0
           }
           namePrompt={
             activeScene === "prologue_p1" &&
@@ -199,6 +282,7 @@ export function SceneScreen({
           onMessageAdvance={handleMessageAdvance}
         />
 
+        {/* PLAYER CHOICES */}
         {showSceneChoices && (
           <View style={styles.sceneChoices}>
             {SCENE_CHOICES.map((choice) => (
@@ -216,24 +300,32 @@ export function SceneScreen({
         )}
       </View>
 
+      {/* PROFILE FORMS */}
       {activeProfile && (
         <ProfileForm
           type={activeProfile}
           onSave={handleProfileSave}
         />
       )}
+
     </View>
   );
 }
+
+// ==========================================
+// STYLES
+// ==========================================
 
 const styles = StyleSheet.create({
   sceneContainer: {
     flex: 1,
   },
+
   sceneImage: {
     width: "100%",
     height: "100%",
   },
+
   sceneDialogPanel: {
     position: "absolute",
     right: 20,
@@ -242,11 +334,13 @@ const styles = StyleSheet.create({
     zIndex: 2000,
     elevation: 11,
   },
+
   sceneChoices: {
     flexDirection: "row",
     gap: 8,
     marginTop: 8,
   },
+
   choiceButton: {
     flex: 1,
     backgroundColor: "#25384d",
@@ -254,10 +348,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 10,
   },
+
   choiceText: {
     color: "#FFFFFF",
     textAlign: "center",
   },
+
   portraitContainer: {
     position: "absolute",
     left: 20,
@@ -267,6 +363,7 @@ const styles = StyleSheet.create({
     zIndex: 2000,
     elevation: 11,
   },
+
   portraitImage: {
     width: "100%",
     height: "100%",

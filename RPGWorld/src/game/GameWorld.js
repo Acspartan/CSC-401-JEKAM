@@ -7,122 +7,157 @@ import {
   StyleSheet,
 } from "react-native";
 
-// Code from:
-// https://codeworkshop.dev/doc/2020-03-01-creating-an-rpg-dialog-effect-with-react-and-react-spring
-
-import DialogBox from "./components/DialogBox";
-
-// Just hard coding these for now to demonstrate our DialogBox component.
-const messages = [
-  "This is a very cool RPG dialog message.",
-  // "If you would like to see more awesome stuff, check out the other writeups at codeworkshop.dev!",
-  // "Remember to wash your hands!",
-];
-
-// Campus buildings
+// Campus data
 import buildings from "./data/buildings";
 
 // Game components
 import Building from "./components/Building";
 import PlayableCharacterView from "./components/PlayableCharacter";
-import { SceneScreen, useSceneFlow } from "./SceneFlow";
-import { QuestHUD, useQuestFlow } from "./QuestFlow";
-import { PlayerControls, usePlayerFlow } from "./PlayerFlow";
+import StoryQuest from "./components/StoryQuest";
+
+// Player management
+import {
+  usePlayerFlow,
+  PlayerControls,
+} from "./PlayerFlow";
+
+// Quest management
+import {
+  useQuestFlow,
+  QuestHUD,
+} from "./QuestFlow";
+
+// Scene management
+import {
+  useSceneFlow,
+  SceneScreen,
+} from "./SceneFlow";
 
 // Campus dimensions
 const WORLD_WIDTH = 2100;
 const WORLD_HEIGHT = 1250;
 
 export default function GameWorld() {
-  const sceneFlow = useSceneFlow();
 
-  const playerFlow = usePlayerFlow({
+  // Scene flow
+  const {
+    activeScene,
+    scene,
+    showSceneChoices,
+    selectedSceneChoice,
+    selectedChoice,
+    playerName,
+    setPlayerName,
+    chooseSceneOption,
+    goToNextScene,
+  } = useSceneFlow();
+
+  // Player flow
+  const {
+    player,
+    movePlayer,
+    awardExperience,
+    savePlayerName,
+  } = usePlayerFlow({
     worldWidth: WORLD_WIDTH,
     worldHeight: WORLD_HEIGHT,
+    movementEnabled: activeScene === "campus",
+    playerName,
+    setPlayerName,
   });
 
-  const { player, movePlayer } = playerFlow;
+  // Quest flow
+  const {
+    quests,
+    questOpen,
+    toggleQuestWindow,
+  } = useQuestFlow(player, awardExperience);
 
-  const questFlow = useQuestFlow(
-    player,
-    playerFlow.awardExperience
-  );
-
-  // Temporary testing mode:
-  // Allows the story to continue without Supabase login.
-  // Production builds still use the original name-saving function.
+  // Temporary testing mode for profile development
   const handleNameSubmit = async (name) => {
     if (__DEV__) {
       console.log("TEST MODE - Player name:", name);
+      setPlayerName(name);
       return;
     }
 
-    await playerFlow.savePlayerName(name);
+    await savePlayerName(name);
   };
 
+  // Display story scenes
+  if (scene?.type === "image") {
+    return (
+      <View style={styles.container}>
+        <SceneScreen
+          activeScene={activeScene}
+          selectedSceneChoice={selectedSceneChoice}
+          selectedChoice={selectedChoice}
+          showSceneChoices={showSceneChoices}
+          player={player}
+          playerName={playerName}
+          onPlayerNameChange={setPlayerName}
+          onNameSubmit={handleNameSubmit}
+          onComplete={goToNextScene}
+          onChooseSceneOption={chooseSceneOption}
+        />
+      </View>
+    );
+  }
+
+  // Display campus game world
   return (
     <View style={styles.container}>
-      {sceneFlow.scene.type === "image" ? (
-        <SceneScreen
-          activeScene={sceneFlow.activeScene}
-          selectedSceneChoice={sceneFlow.selectedSceneChoice}
-          selectedChoice={sceneFlow.selectedChoice}
-          showSceneChoices={sceneFlow.showSceneChoices}
-          player={player}
-          playerName={sceneFlow.playerName}
-          onPlayerNameChange={sceneFlow.setPlayerName}
-          onNameSubmit={handleNameSubmit}
-          onComplete={sceneFlow.goToNextScene}
-          onChooseSceneOption={sceneFlow.chooseSceneOption}
-        />
-      ) : (
-        <>
-          {/* CAMPUS MAP */}
-          <ScrollView
-            style={styles.screen}
-            contentContainerStyle={{ height: WORLD_HEIGHT }}
-            showsVerticalScrollIndicator={false}
-            bounces={false}
-          >
-            <ScrollView
-              horizontal
-              contentContainerStyle={{ width: WORLD_WIDTH }}
-              showsHorizontalScrollIndicator={false}
-              bounces={false}
-            >
-              <View style={styles.gameWorld}>
-                {buildings.map((building) => (
-                  <Building
-                    key={building.id}
-                    building={building}
-                  />
-                ))}
 
-                <PlayableCharacterView
-                  x={player.x}
-                  y={player.y}
-                />
-              </View>
-            </ScrollView>
-          </ScrollView>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{
+          height: WORLD_HEIGHT,
+        }}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <ScrollView
+          horizontal
+          contentContainerStyle={{
+            width: WORLD_WIDTH,
+          }}
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+        >
+          <View style={styles.gameWorld}>
 
-          <View style={styles.dialogPanel}>
-            <DialogBox
-              key="campus-dialog"
-              messages={messages}
+            {/* Campus buildings */}
+            {buildings.map((building) => (
+              <Building
+                key={building.id}
+                building={building}
+              />
+            ))}
+
+            {/* Playable character */}
+            <PlayableCharacterView
+              x={player.x}
+              y={player.y}
             />
+
           </View>
+        </ScrollView>
+      </ScrollView>
 
-          <PlayerControls onMove={movePlayer} />
+      {/* Directional controls */}
+      <PlayerControls onMove={movePlayer} />
 
-          <QuestHUD
-            player={player}
-            quests={questFlow.quests}
-            questOpen={questFlow.questOpen}
-            onToggle={questFlow.toggleQuestWindow}
-          />
-        </>
-      )}
+      {/* Quest window */}
+      <QuestHUD
+        player={player}
+        quests={quests}
+        questOpen={questOpen}
+        onToggle={toggleQuestWindow}
+      />
+
+      {/* Story quest dialogue */}
+      <StoryQuest quests={quests} />
+
     </View>
   );
 }
@@ -141,14 +176,5 @@ const styles = StyleSheet.create({
     width: WORLD_WIDTH,
     height: WORLD_HEIGHT,
     backgroundColor: "#7ec850",
-  },
-
-  dialogPanel: {
-    position: "absolute",
-    top: 800,
-    right: 20,
-    width: 320,
-    zIndex: 2000,
-    elevation: 11,
   },
 });
