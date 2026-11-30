@@ -1,4 +1,6 @@
+
 import React, { useState } from "react";
+
 import {
   View,
   Text,
@@ -6,8 +8,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
+  ImageBackground,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
+
 import { router } from "expo-router";
 import { supabase } from "../../lib/supabase";
 
@@ -18,6 +24,7 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
 
   const handleSignUp = async () => {
     const normalizedEmail = email.trim().toLowerCase();
@@ -68,23 +75,13 @@ export default function SignUp() {
       }
 
       if (data.session) {
-        setMessage("Account created! Taking you into the game...");
         router.replace("/main-menu");
       } else {
+        setAccountCreated(true);
         setMessage(
-          "Account created! Check your email to confirm your account, then log in."
+          "Account request submitted! Check your email for a confirmation link, then return to Sign In."
         );
       }
-
-      if (data.session) {
-        router.replace("/main-menu");
-      } else {
-        Alert.alert(
-          "Check Your Email",
-          "Please confirm your email before logging in."
-        );
-          router.replace("/login");
-        }
     } catch (error) {
       console.error("Supabase signup error:", error);
       setMessage(
@@ -96,129 +93,282 @@ export default function SignUp() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.form}>
-        <Text style={styles.title}>Create Account</Text>
-        <Text style={styles.subtitle}>
-          Start your Campus RPG adventure!
-        </Text>
+    <ImageBackground
+      source={require("../game/assets/backgrounds/auth-background.png")}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <View style={styles.overlay} />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Username"
-          placeholderTextColor="#aaa"
-          autoCapitalize="none"
-          value={username}
-          onChangeText={setUsername}
-        />
-
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#aaa"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={email}
-          onChangeText={setEmail}
-        />
-
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor="#aaa"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
-
-        <TextInput
-          style={styles.input}
-          placeholder="Confirm Password"
-          placeholderTextColor="#aaa"
-          secureTextEntry
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-        />
-
-        {message ? (
-          <Text style={styles.message}>{message}</Text>
-        ) : null}
-
-        <TouchableOpacity
-          style={styles.button}
-          onPress={handleSignUp}
-          disabled={loading}
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
         >
-          {loading ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <Text style={styles.buttonText}>Create Account</Text>
-          )}
-        </TouchableOpacity>
+          <View style={styles.signupPanel}>
 
-        <TouchableOpacity onPress={() => router.replace("/login")}>
-          <Text style={styles.link}>
-            Already have an account? Log In
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+            <Text style={styles.title}>
+              SociaLyfe
+            </Text>
+
+            <Text style={styles.subtitle}>
+              Join the Crew, Matey!
+            </Text>
+
+            <Text style={styles.label}>
+              Username
+            </Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Choose your username"
+              placeholderTextColor="#777"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={username}
+              onChangeText={(text) => {
+                setUsername(text);
+                setMessage("");
+              }}
+              editable={!loading && !accountCreated}
+            />
+
+            <Text style={styles.label}>
+              Email
+            </Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your email"
+              placeholderTextColor="#777"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                setMessage("");
+              }}
+              editable={!loading && !accountCreated}
+            />
+
+            <Text style={styles.label}>
+              Password
+            </Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Create a password"
+              placeholderTextColor="#777"
+              secureTextEntry
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                setMessage("");
+              }}
+              editable={!loading && !accountCreated}
+            />
+
+            <Text style={styles.label}>
+              Confirm Password
+            </Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm your password"
+              placeholderTextColor="#777"
+              secureTextEntry
+              value={confirmPassword}
+              onChangeText={(text) => {
+                setConfirmPassword(text);
+                setMessage("");
+              }}
+              editable={!loading && !accountCreated}
+            />
+
+            {message ? (
+              <Text
+                style={[
+                  styles.message,
+                  accountCreated && styles.successMessage,
+                ]}
+              >
+                {message}
+              </Text>
+            ) : null}
+
+            {!accountCreated ? (
+              <TouchableOpacity
+                style={[
+                  styles.button,
+                  loading && styles.disabledButton,
+                ]}
+                onPress={handleSignUp}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#252525" />
+                ) : (
+                  <Text style={styles.buttonText}>
+                    JOIN THE CREW
+                  </Text>
+                )}
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.button}
+                onPress={() => router.replace("/login")}
+              >
+                <Text style={styles.buttonText}>
+                  GO TO SIGN IN
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              onPress={() => router.replace("/login")}
+            >
+              <Text style={styles.link}>
+                Already part of the crew? Log In
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => router.push("/welcome")}
+            >
+              <Text style={styles.backLink}>
+                Back to Title Screen
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  background: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+  },
+
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.45)",
+  },
+
   container: {
     flex: 1,
-    backgroundColor: "#172334",
-    justifyContent: "center",
-    padding: 24,
   },
-  form: {
+
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+
+  signupPanel: {
     width: "100%",
     maxWidth: 420,
-    alignSelf: "center",
+    backgroundColor: "#e2b27e",
+    borderWidth: 4,
+    borderColor: "#252525",
+    borderRadius: 8,
+    padding: 25,
   },
+
   title: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: "white",
+    fontSize: 40,
+    fontWeight: "900",
+    color: "#704018",
     textAlign: "center",
     marginBottom: 10,
+    textShadowColor: "#f2d39b",
+    textShadowOffset: {
+      width: 2,
+      height: 2,
+    },
+    textShadowRadius: 2,
   },
+
   subtitle: {
+    fontSize: 19,
+    fontWeight: "bold",
+    color: "#252525",
+    textAlign: "center",
+    marginBottom: 25,
+  },
+
+  label: {
     fontSize: 16,
-    color: "#aaa",
-    textAlign: "center",
-    marginBottom: 35,
+    fontWeight: "bold",
+    color: "#252525",
+    marginBottom: 8,
   },
+
   input: {
-    backgroundColor: "#293a50",
-    color: "white",
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 15,
+    backgroundColor: "#fffaf2",
+    borderWidth: 1,
+    borderColor: "#252525",
+    borderRadius: 6,
+    padding: 12,
+    marginBottom: 18,
+    color: "#252525",
+    fontSize: 16,
   },
+
   message: {
-    color: "#ffcc80",
+    color: "#8b1e1e",
     textAlign: "center",
     marginBottom: 15,
+    fontSize: 14,
+    fontWeight: "bold",
   },
+
+  successMessage: {
+    color: "#24542b",
+  },
+
   button: {
-    backgroundColor: "#347ad0",
+    backgroundColor: "#d4a16c",
+    borderWidth: 2,
+    borderColor: "#252525",
     padding: 15,
-    borderRadius: 8,
+    borderRadius: 6,
     alignItems: "center",
     marginTop: 10,
   },
-  buttonText: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 16,
+
+  disabledButton: {
+    opacity: 0.5,
   },
+
+  buttonText: {
+    color: "#252525",
+    fontWeight: "bold",
+    fontSize: 17,
+    letterSpacing: 2,
+  },
+
   link: {
-    color: "#90baff",
+    color: "#25384d",
     textAlign: "center",
     marginTop: 25,
+    fontSize: 15,
+    fontWeight: "bold",
+  },
+
+  backLink: {
+    color: "#704018",
+    textAlign: "center",
+    marginTop: 20,
+    fontSize: 14,
   },
 });

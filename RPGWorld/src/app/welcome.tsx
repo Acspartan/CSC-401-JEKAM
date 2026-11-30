@@ -1,11 +1,12 @@
 
 import React from "react";
+
 import {
-  View,
-  Text,
   Pressable,
+  ImageBackground,
   StyleSheet,
 } from "react-native";
+
 import { router } from "expo-router";
 
 export default function Welcome() {
@@ -14,17 +15,11 @@ export default function Welcome() {
       style={styles.container}
       onPress={() => router.push("/login")}
     >
-      <View style={styles.content}>
-        <Text style={styles.title}>CAMPUS RPG</Text>
-
-        <Text style={styles.subtitle}>
-          Welcome to Campus RPG!
-        </Text>
-
-        <Text style={styles.continueText}>
-          PRESS ANYWHERE TO CONTINUE
-        </Text>
-      </View>
+      <ImageBackground
+        source={require("../game/assets/backgrounds/welcome.png")}
+        style={styles.background}
+        resizeMode="cover"
+      />
     </Pressable>
   );
 }
@@ -32,31 +27,11 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#172334",
-    justifyContent: "center",
-    alignItems: "center",
   },
-  content: {
-    alignItems: "center",
-    padding: 20,
-  },
-  title: {
-    fontSize: 42,
-    fontWeight: "bold",
-    color: "white",
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 18,
-    color: "#aaa",
-    marginTop: 15,
-    textAlign: "center",
-  },
-  continueText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#90baff",
-    marginTop: 100,
-    textAlign: "center",
+
+  background: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
   },
 });

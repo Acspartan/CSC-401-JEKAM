@@ -1,98 +1,162 @@
 
 import React from "react";
+
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   Alert,
+  ImageBackground,
 } from "react-native";
+
 import { router } from "expo-router";
 
 export default function MainMenu() {
   return (
-    <View style={styles.container}>
+    <ImageBackground
+      source={require("../game/assets/backgrounds/auth-background.png")}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <View style={styles.overlay} />
 
-      <Text style={styles.title}>
-        CAMPUS RPG
-      </Text>
+      <View style={styles.container}>
 
-      <Text style={styles.subtitle}>
-        Choose Your Adventure
-      </Text>
+        <View style={styles.menuPanel}>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => router.push("/")}
-      >
-        <Text style={styles.buttonText}>
-          NEW GAME
-        </Text>
-      </TouchableOpacity>
+          {/* GAME TITLE */}
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() =>
-          Alert.alert(
-            "Load Game",
-            "Saved games are not available yet."
-          )
-        }
-      >
-        <Text style={styles.buttonText}>
-          LOAD GAME
-        </Text>
-      </TouchableOpacity>
+          <Text style={styles.title}>
+            SociaLyfe
+          </Text>
 
-      <TouchableOpacity
-        onPress={() => router.back()}
-      >
-        <Text style={styles.backText}>
-          BACK
-        </Text>
-      </TouchableOpacity>
+          <Text style={styles.subtitle}>
+            Choose Your Adventure, Matey!
+          </Text>
 
-    </View>
+          {/* NEW GAME */}
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => router.push("/")}
+          >
+            <Text style={styles.buttonText}>
+              NEW GAME
+            </Text>
+          </TouchableOpacity>
+
+          {/* LOAD GAME */}
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() =>
+              Alert.alert(
+                "Load Game",
+                "Saved games are not available yet."
+              )
+            }
+          >
+            <Text style={styles.buttonText}>
+              LOAD GAME
+            </Text>
+          </TouchableOpacity>
+
+          {/* BACK BUTTON */}
+
+          <TouchableOpacity
+            onPress={() => router.back()}
+          >
+            <Text style={styles.backText}>
+              BACK
+            </Text>
+          </TouchableOpacity>
+
+        </View>
+
+      </View>
+
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
+
+  background: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+  },
+
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.45)",
+  },
+
   container: {
     flex: 1,
-    backgroundColor: "#172334",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
   },
+
+  menuPanel: {
+    width: "100%",
+    maxWidth: 420,
+    backgroundColor: "#e2b27e",
+    borderWidth: 4,
+    borderColor: "#252525",
+    borderRadius: 8,
+    padding: 30,
+    alignItems: "center",
+  },
+
   title: {
     fontSize: 42,
-    fontWeight: "bold",
-    color: "white",
-    marginBottom: 15,
+    fontWeight: "900",
+    color: "#704018",
     textAlign: "center",
+    marginBottom: 10,
+    textShadowColor: "#f2d39b",
+    textShadowOffset: {
+      width: 2,
+      height: 2,
+    },
+    textShadowRadius: 2,
   },
+
   subtitle: {
     fontSize: 18,
-    color: "#aaa",
-    marginBottom: 60,
+    fontWeight: "bold",
+    color: "#252525",
+    textAlign: "center",
+    marginBottom: 35,
   },
+
   button: {
-    backgroundColor: "#347ad0",
+    backgroundColor: "#d4a16c",
+    borderWidth: 2,
+    borderColor: "#252525",
     padding: 18,
-    width: "80%",
-    maxWidth: 350,
-    borderRadius: 10,
+    width: "100%",
+    borderRadius: 6,
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 18,
   },
+
   buttonText: {
-    color: "white",
+    color: "#252525",
     fontSize: 18,
     fontWeight: "bold",
+    letterSpacing: 2,
   },
+
   backText: {
-    color: "#90baff",
+    color: "#704018",
     fontSize: 16,
-    marginTop: 25,
+    fontWeight: "bold",
+    marginTop: 15,
+    textAlign: "center",
   },
+
 });
