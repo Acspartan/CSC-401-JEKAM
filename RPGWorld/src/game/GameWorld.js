@@ -1,9 +1,10 @@
 
 import React from "react";
+
 import {
-    View,
-    ScrollView,
-    StyleSheet,
+  View,
+  ScrollView,
+  StyleSheet,
 } from "react-native";
 
 // Campus data
@@ -16,163 +17,164 @@ import StoryQuest from "./components/StoryQuest";
 
 // Player management
 import {
-    usePlayerFlow,
-    PlayerControls,
+  usePlayerFlow,
+  PlayerControls,
 } from "./PlayerFlow";
 
 // Quest management
 import {
-    useQuestFlow,
-    QuestHUD,
+  useQuestFlow,
+  QuestHUD,
 } from "./QuestFlow";
 
 // Scene management
 import {
-    useSceneFlow,
-    SceneScreen,
+  useSceneFlow,
+  SceneScreen,
 } from "./SceneFlow";
 
+// Campus dimensions
 const WORLD_WIDTH = 2100;
 const WORLD_HEIGHT = 1250;
 
 export default function GameWorld() {
 
-    // Scene flow
-    const {
-        activeScene,
-        scene,
-        showSceneChoices,
-        selectedSceneChoice,
-        selectedChoice,
-        playerName,
-        setPlayerName,
-        chooseSceneOption,
-        goToNextScene,
-    } = useSceneFlow();
+  // Scene flow
+  const {
+    activeScene,
+    scene,
+    showSceneChoices,
+    selectedSceneChoice,
+    selectedChoice,
+    playerName,
+    setPlayerName,
+    chooseSceneOption,
+    goToNextScene,
+  } = useSceneFlow();
 
-    // Player flow
-    const {
-        player,
-        movePlayer,
-        awardExperience,
-        savePlayerName,
-    } = usePlayerFlow({
-        worldWidth: WORLD_WIDTH,
-        worldHeight: WORLD_HEIGHT,
-        movementEnabled: activeScene === "campus",
-        playerName,
-        setPlayerName,
-    });
+  // Player flow
+  const {
+    player,
+    movePlayer,
+    awardExperience,
+    savePlayerName,
+  } = usePlayerFlow({
+    worldWidth: WORLD_WIDTH,
+    worldHeight: WORLD_HEIGHT,
+    movementEnabled: activeScene === "campus",
+    playerName,
+    setPlayerName,
+  });
 
-    // Quest flow
-    const {
-        quests,
-        questOpen,
-        toggleQuestWindow,
-    } = useQuestFlow(player, awardExperience);
+  // Quest flow
+  const {
+    quests,
+    questOpen,
+    toggleQuestWindow,
+  } = useQuestFlow(player, awardExperience);
 
-    // Display story scenes
-    if (scene?.type === "image") {
-        return (
-            <View style={styles.container}>
-
-                <SceneScreen
-                    activeScene={activeScene}
-                    selectedSceneChoice={selectedSceneChoice}
-                    selectedChoice={selectedChoice}
-                    showSceneChoices={showSceneChoices}
-                    player={player}
-                    playerName={playerName}
-                    onPlayerNameChange={setPlayerName}
-                    onNameSubmit={savePlayerName}
-                    onComplete={goToNextScene}
-                    onChooseSceneOption={chooseSceneOption}
-                />
-
-            </View>
-        );
+  // Temporary testing mode for profile development
+  const handleNameSubmit = async (name) => {
+    if (__DEV__) {
+      console.log("TEST MODE - Player name:", name);
+      setPlayerName(name);
+      return;
     }
 
-    // Display campus game world
+    await savePlayerName(name);
+  };
+
+  // Display story scenes
+  if (scene?.type === "image") {
     return (
-        <View style={styles.container}>
+      <View style={styles.container}>
+        <SceneScreen
+          activeScene={activeScene}
+          selectedSceneChoice={selectedSceneChoice}
+          selectedChoice={selectedChoice}
+          showSceneChoices={showSceneChoices}
+          player={player}
+          playerName={playerName}
+          onPlayerNameChange={setPlayerName}
+          onNameSubmit={handleNameSubmit}
+          onComplete={goToNextScene}
+          onChooseSceneOption={chooseSceneOption}
+        />
+      </View>
+    );
+  }
 
-            <ScrollView
-                style={styles.screen}
-                contentContainerStyle={{
-                    height: WORLD_HEIGHT,
-                }}
-                showsVerticalScrollIndicator={false}
-                bounces={false}
-            >
+  // Display campus game world
+  return (
+    <View style={styles.container}>
 
-                <ScrollView
-                    horizontal
-                    contentContainerStyle={{
-                        width: WORLD_WIDTH,
-                    }}
-                    showsHorizontalScrollIndicator={false}
-                    bounces={false}
-                >
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{
+          height: WORLD_HEIGHT,
+        }}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <ScrollView
+          horizontal
+          contentContainerStyle={{
+            width: WORLD_WIDTH,
+          }}
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+        >
+          <View style={styles.gameWorld}>
 
-                    <View style={styles.gameWorld}>
+            {/* Campus buildings */}
+            {buildings.map((building) => (
+              <Building
+                key={building.id}
+                building={building}
+              />
+            ))}
 
-                        {/* Campus buildings */}
-
-                        {buildings.map((building) => (
-                            <Building
-                                key={building.id}
-                                building={building}
-                            />
-                        ))}
-
-                        {/* Playable character */}
-
-                        <PlayableCharacterView
-                            x={player.x}
-                            y={player.y}
-                        />
-
-                    </View>
-
-                </ScrollView>
-
-            </ScrollView>
-
-            {/* Directional controls */}
-
-            <PlayerControls onMove={movePlayer} />
-
-            {/* Quest window */}
-
-            <QuestHUD
-                player={player}
-                quests={quests}
-                questOpen={questOpen}
-                onToggle={toggleQuestWindow}
+            {/* Playable character */}
+            <PlayableCharacterView
+              x={player.x}
+              y={player.y}
             />
 
-            {/* Story quest dialogue */}
+          </View>
+        </ScrollView>
+      </ScrollView>
 
-            <StoryQuest quests={quests} />
+      {/* Directional controls */}
+      <PlayerControls onMove={movePlayer} />
 
-        </View>
-    );
+      {/* Quest window */}
+      <QuestHUD
+        player={player}
+        quests={quests}
+        questOpen={questOpen}
+        onToggle={toggleQuestWindow}
+      />
+
+      {/* Story quest dialogue */}
+      <StoryQuest quests={quests} />
+
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
+  container: {
+    flex: 1,
+  },
 
-    screen: {
-        flex: 1,
-        backgroundColor: "#7ec850",
-    },
+  screen: {
+    flex: 1,
+    backgroundColor: "#7ec850",
+  },
 
-    gameWorld: {
-        width: WORLD_WIDTH,
-        height: WORLD_HEIGHT,
-        backgroundColor: "#7ec850",
-    },
+  gameWorld: {
+    width: WORLD_WIDTH,
+    height: WORLD_HEIGHT,
+    backgroundColor: "#7ec850",
+  },
 });
