@@ -1,5 +1,6 @@
 
 import React from "react";
+
 import {
     Modal,
     View,
@@ -18,7 +19,7 @@ export default function RPGTextBox({
                                        choices = [],
                                        input,
                                        onNext,
-                                       nextLabel = "Continue",
+                                       nextLabel = "Next",
                                    }) {
 
     const disabled = input
@@ -26,17 +27,20 @@ export default function RPGTextBox({
         : false;
 
     return (
+
         <Modal
             visible={visible}
             transparent
             animationType="fade"
             onRequestClose={() => {}}
         >
+
             <View style={styles.overlay}>
 
                 <View style={styles.dialogueContainer}>
 
                     {/* CHARACTER PORTRAIT */}
+
                     {portrait && (
                         <Image
                             source={portrait}
@@ -45,56 +49,70 @@ export default function RPGTextBox({
                         />
                     )}
 
-                    <View style={styles.box}>
+                    <View style={styles.dialogWindow}>
 
                         {/* CHARACTER NAME */}
-                        <Text style={styles.speaker}>
+
+                        <Text style={styles.title}>
                             {speaker}
                         </Text>
 
                         {/* CHARACTER DIALOGUE */}
-                        <Text style={styles.text}>
+
+                        <Text style={styles.message}>
                             {text}
                         </Text>
 
                         {/* PLAYER INPUT */}
+
                         {input && (
                             <TextInput
-                                style={styles.input}
+                                style={styles.nameInput}
                                 value={input.value}
                                 onChangeText={input.onChange}
                                 placeholder={input.placeholder}
-                                placeholderTextColor="#AAAAAA"
+                                placeholderTextColor="#666"
                             />
                         )}
 
                         {/* DIALOGUE CHOICES */}
+
                         {choices.map((choice) => (
+
                             <Pressable
                                 key={choice.label}
-                                style={styles.button}
+                                style={styles.choiceButton}
                                 onPress={choice.onPress}
                             >
-                                <Text style={styles.buttonText}>
+
+                                <Text style={styles.choiceText}>
                                     {choice.label}
                                 </Text>
+
                             </Pressable>
+
                         ))}
 
-                        {/* CONTINUE BUTTON */}
+                        {/* NEXT BUTTON */}
+
                         {choices.length === 0 && (
+
                             <Pressable
                                 disabled={disabled}
                                 style={[
-                                    styles.button,
                                     disabled && styles.disabledButton,
                                 ]}
                                 onPress={onNext}
                             >
-                                <Text style={styles.buttonText}>
-                                    {nextLabel} ▶
+
+                                <Text style={styles.footer}>
+                                    {nextLabel === "Continue"
+                                        ? "Next"
+                                        : nextLabel}
                                 </Text>
+
                             </Pressable>
+
                         )}
 
                     </View>
@@ -102,25 +120,34 @@ export default function RPGTextBox({
                 </View>
 
             </View>
+
         </Modal>
     );
 }
 
+// ==========================================
+// DIALOGUE STYLES
+// MATCHES EDITH'S ORIGINAL DIALOG BOX
+// ==========================================
+
 const styles = StyleSheet.create({
+
+    // Dialogue positioning
 
     overlay: {
         flex: 1,
-        backgroundColor: "rgba(0,0,0,0.45)",
+        backgroundColor: "transparent",
         justifyContent: "flex-end",
         alignItems: "center",
-        padding: 24,
+        padding: 20,
     },
 
     dialogueContainer: {
         width: "100%",
-        maxWidth: 900,
         alignItems: "flex-start",
     },
+
+    // Character portrait
 
     portrait: {
         width: 200,
@@ -129,54 +156,72 @@ const styles = StyleSheet.create({
         marginBottom: -3,
     },
 
-    box: {
+    // Main dialogue window
+
+    dialogWindow: {
         width: "100%",
-        backgroundColor: "#292929",
-        borderColor: "#c6a15b",
-        borderWidth: 3,
+        backgroundColor: "#e2b27e",
+        borderWidth: 4,
+        borderColor: "#252525",
         borderRadius: 8,
-        padding: 20,
+        padding: 15,
     },
 
-    speaker: {
-        color: "#f4d58d",
-        fontSize: 22,
+    // Character name
+
+    title: {
+        color: "#000000",
+        fontSize: 18,
         fontWeight: "bold",
-        marginBottom: 12,
+        marginBottom: 10,
     },
 
-    text: {
-        color: "#FFFFFF",
-        fontSize: 17,
-        lineHeight: 25,
-        marginBottom: 16,
-    },
+    // Character dialogue
 
-    input: {
-        color: "#FFFFFF",
-        backgroundColor: "#202020",
-        borderWidth: 1,
-        borderColor: "#AAAAAA",
-        borderRadius: 4,
-        padding: 10,
-        marginBottom: 12,
+    message: {
+        color: "#000000",
         fontSize: 16,
     },
 
-    button: {
-        backgroundColor: "#51432c",
-        borderColor: "#c6a15b",
+    // Player input
+
+    nameInput: {
+        backgroundColor: "#fffaf2",
+        borderColor: "#252525",
         borderWidth: 1,
-        padding: 12,
-        marginTop: 8,
-        borderRadius: 4,
+        borderRadius: 6,
+        marginTop: 10,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+        color: "#252525",
     },
 
-    buttonText: {
-        color: "#FFFFFF",
-        fontWeight: "bold",
+    // Dialogue choices
+
+    choiceButton: {
+        backgroundColor: "#fffaf2",
+        borderColor: "#252525",
+        borderWidth: 1,
+        borderRadius: 6,
+        padding: 10,
+        marginTop: 10,
+    },
+
+    choiceText: {
+        color: "#000000",
+        fontSize: 16,
         textAlign: "center",
     },
+
+    // Next button
+
+    footer: {
+        color: "#000000",
+        marginTop: 12,
+        textAlign: "right",
+    },
+
+    // Disabled button
 
     disabledButton: {
         opacity: 0.4,
