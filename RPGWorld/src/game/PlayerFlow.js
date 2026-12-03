@@ -1,6 +1,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { supabase } from "../../lib/supabase";
 
 import {
   PlayableCharacter as PlayableCharacterModel,
@@ -47,7 +48,7 @@ export function usePlayerFlow({
   );
 
   // Player name handling transferred from GameWorld
-  const savePlayerName = useCallback((submittedName) => {
+  const savePlayerName = useCallback(async (submittedName) => {
     const name = (
         typeof submittedName === "string"
             ? submittedName
@@ -55,7 +56,26 @@ export function usePlayerFlow({
     ).trim();
 
     if (!name) {
-      return;
+      throw new Error("Enter a name before continuing.");
+    }
+
+    const { data: { user }, error: userError } =
+        await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) {
+      throw new Error("Please log in before saving your name.");
+    }
+
+    const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .update({ Name: name })
+        .eq("id", user.id)
+        .select("id")
+        .maybeSingle();
+
+    if (profileError) throw profileError;
+    if (!profile) {
+      throw new Error("Your profile could not be found.");
     }
 
     setPlayerName?.(name);
