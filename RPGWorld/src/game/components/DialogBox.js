@@ -22,8 +22,8 @@ const DialogBox = ({
   const handleNext = async () => {
     if (namePrompt && currentMessage === initialMessageIndex) {
       const enteredName = name.trim().replace(/\s+/g, " ");
-      if (!/^\p{L}+(?: \p{L}+)*$/u.test(enteredName)) {
-        setNameSaveError("Use letters only. Spaces are allowed between names.");
+      if (!/^\p{L}+(?:[ '\u2019-]\p{L}+)*$/u.test(enteredName)) {
+        setNameSaveError("Use letters, spaces, hyphens, or apostrophes between letters.");
         return;
       }
 
@@ -56,7 +56,7 @@ const DialogBox = ({
         <TextInput
           style={styles.nameInput}
           value={name}
-          onChangeText={(text) => onNameChange?.(text.replace(/[^\p{L} ]/gu, ""))}
+          onChangeText={(text) => onNameChange?.(text.replace(/[^\p{L} '\-\u2019]/gu, ""))}
           editable={!isSavingName}
           placeholder="Type your name"
           placeholderTextColor="#666"
